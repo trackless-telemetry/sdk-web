@@ -12,8 +12,11 @@ import { LaunchProbe } from "./launch.js";
 import { HangObserver } from "./hangs.js";
 import { UncaughtListener } from "./uncaught.js";
 import { sendPayload } from "./http.js";
+import { setDetailWarningsSuppressed } from "./detail.js";
 
 export type { TracklessConfig } from "./types.js";
+export { TracklessDetail } from "./detail.js";
+export type { TracklessOutcome, TracklessPermission, TracklessSource } from "./detail.js";
 export type {
   EventPayload,
   EventContext,
@@ -102,13 +105,12 @@ const MAX_REQUEST_BODY_SIZE_BYTES = 50 * 1024;
  *
  * Usage:
  * ```typescript
- * Trackless.configure({
- *   apiKey: 'tl_xxxxxxxxxxxxxxxx',
- * });
+ * const apiKey = import.meta.env.VITE_TRACKLESS_API_KEY ?? '';
+ * Trackless.configure({ apiKey, enabled: Boolean(apiKey) });
  *
  * Trackless.view('home');
  * Trackless.feature('export', 'csv');
- * Trackless.error('api_timeout', 'TIMEOUT_500');
+ * Trackless.error('feed_load_failed', 'timeout');
  * Trackless.info('tier', 'paid');
  * ```
  */
@@ -154,8 +156,8 @@ function storedSeverity(sent: string | undefined): StoredSeverity {
 }
 
 /**
- * Everything a `configure()` call resolves to except `onError`, which is a
- * function and cannot be compared meaningfully. Two calls that resolve to equal
+ * Everything a `configure()` call resolves to except `onError` and
+ * `onSessionStart`, which are functions and cannot be compared meaningfully. Two calls that resolve to equal
  * settings describe the same running configuration.
  */
 interface ResolvedSettings {
@@ -196,6 +198,13 @@ export class Trackless {
   private static endpoint: string = "";
   private static environment: Environment = "production";
   private static onError: (error: Error) => void = () => {};
+  /**
+   * The app's session-start hook. The SDK holds the function only: it keeps
+   * no value the hook reads and nothing about the device or the person.
+   */
+  private static onSessionStart: (() => void) | null = null;
+  /** True while the hook runs, so a session it starts itself does not call it again. */
+  private static inSessionStartHook = false;
   private static flushIntervalSeconds: number = DEFAULT_FLUSH_INTERVAL_SECONDS;
   private static autoScreenTracking: boolean = false;
   private static debugLogging: boolean = false;
@@ -260,9 +269,10 @@ export class Trackless {
    * Safe to call again at runtime, for example to switch API key when the user
    * changes organization. A repeat call whose settings all match the running
    * configuration keeps the current session and buffer and only replaces
-   * `onError`. A call that changes any setting ends the current session, sends
-   * its buffered events under the previous key, endpoint and environment, and
-   * then starts fresh exactly as a first call does.
+   * `onError` and `onSessionStart` (without calling the new hook). A call that
+   * changes any setting ends the current session, sends its buffered events
+   * under the previous key, endpoint and environment, and then starts fresh
+   * exactly as a first call does, `onSessionStart` included.
    */
   static configure(config: TracklessConfig): void {
     try {
@@ -287,6 +297,7 @@ export class Trackless {
       if (Trackless.isConfigured) {
         if (Trackless.matchesRunningSettings(settings)) {
           Trackless.onError = config.onError ?? (() => {});
+          Trackless.onSessionStart = Trackless.sessionStartHookFrom(config);
           Trackless.debug("configure — settings unchanged, keeping the current session");
           return;
         }
@@ -299,10 +310,12 @@ export class Trackless {
       Trackless.environment = settings.environment;
       Trackless.enabled = settings.enabled;
       Trackless.onError = config.onError ?? (() => {});
+      Trackless.onSessionStart = Trackless.sessionStartHookFrom(config);
       Trackless.flushIntervalSeconds = settings.flushIntervalSeconds;
       Trackless.autoScreenTracking = settings.autoScreenTracking;
       Trackless.debugLogging = settings.debugLogging;
       Trackless.suppressWarnings = settings.suppressWarnings;
+      setDetailWarningsSuppressed(settings.suppressWarnings);
       Trackless.appVersion = settings.appVersion;
       Trackless.buildNumber = settings.buildNumber;
       Trackless.measureLaunch = settings.measureLaunch;
@@ -345,9 +358,10 @@ export class Trackless {
         );
       }
 
+      let sessionStarted = false;
       if (Trackless.enabled) {
         // Start session
-        Trackless.startNewSession();
+        sessionStarted = Trackless.startNewSession();
 
         Trackless.startPeriodicFlush();
         Trackless.addVisibilityListener();
@@ -362,20 +376,26 @@ export class Trackless {
       if (settings.measureLaunch) {
         Trackless.launch.arm((seconds) => Trackless.deliverLaunch(seconds));
       }
+      // Last, once the configuration is complete, so a hook that calls back
+      // into the SDK finds it fully set up.
+      if (sessionStarted) Trackless.callSessionStartHook();
     } catch {
       Trackless.enabled = false;
     }
   }
 
-  /** Record a view event. */
-  static view(name: string, detail?: string): void {
+  /**
+   * Record a view event. `detail` may be `null` (a `TracklessDetail` helper's
+   * answer to input it cannot write): the view is then sent with no detail.
+   */
+  static view(name: string, detail?: string | null): void {
     try {
       if (!Trackless.canRecord()) return;
       const normalized = Trackless.normalizeName(name);
       if (!normalized) return;
 
       const normalizedDetail =
-        detail !== undefined ? Trackless.normalizeField(detail, EVENT_NAME_MAX_LENGTH) : undefined;
+        detail != null ? Trackless.normalizeField(detail, EVENT_NAME_MAX_LENGTH) : undefined;
       Trackless.session.recordActivity();
       Trackless.addEvent({
         type: "view",
@@ -391,15 +411,19 @@ export class Trackless {
     }
   }
 
-  /** Record a feature usage event. */
-  static feature(name: string, detail?: string): void {
+  /**
+   * Record a feature usage event. `detail` may be `null` (a `TracklessDetail`
+   * helper's answer to input it cannot write): the feature is then sent with
+   * no detail.
+   */
+  static feature(name: string, detail?: string | null): void {
     try {
       if (!Trackless.canRecord()) return;
       const normalized = Trackless.normalizeName(name);
       if (!normalized) return;
 
       const normalizedDetail =
-        detail !== undefined ? Trackless.normalizeField(detail, EVENT_NAME_MAX_LENGTH) : undefined;
+        detail != null ? Trackless.normalizeField(detail, EVENT_NAME_MAX_LENGTH) : undefined;
       Trackless.session.recordActivity();
       // Mark the first use of this feature name within the session (reach dedup).
       // Keyed on the normalized name only — not name+detail — so a session using
@@ -596,18 +620,22 @@ export class Trackless {
    * `debug` is sent as `info`; every other value is sent as `error`.
    */
   static error(name: string, severity: ErrorSeverity, code?: string): void;
-  /** Record an error event — something went wrong. */
-  static error(name: string, code?: string): void;
-  static error(name: string, severityOrCode?: string, code?: string): void {
+  /**
+   * Record an error event — something went wrong. `code` may be `null` (a
+   * `TracklessDetail` helper's answer to input it cannot write): the error is
+   * then sent with no code.
+   */
+  static error(name: string, code?: string | null): void;
+  static error(name: string, severityOrCode?: string | null, code?: string): void {
     // One positional slot, two meanings: a legacy call passes one of the five
     // severity strings, a current one passes the code. Anything that is not a
     // severity is the code, so `error("api_timeout", "TIMEOUT_500")` records
     // the code rather than warning about an unknown severity.
-    const isSeverity = severityOrCode !== undefined && VALID_SEVERITIES.has(severityOrCode);
+    const isSeverity = severityOrCode != null && VALID_SEVERITIES.has(severityOrCode);
     Trackless.recordErrorEvent(
       name,
       isSeverity ? storedSeverity(severityOrCode) : "error",
-      isSeverity ? code : (code ?? severityOrCode),
+      isSeverity ? code : (code ?? severityOrCode ?? undefined),
     );
   }
 
@@ -619,10 +647,11 @@ export class Trackless {
    * per session and never triggers an alert. Report configuration many sessions
    * share (a tier, a unit preference, a fallback path that fired), never
    * anything about the person. Do not share a name between `error()` and
-   * `info()`.
+   * `info()`. `detail` may be `null` (a `TracklessDetail` helper's answer to
+   * input it cannot write): the event is then sent with no detail.
    */
-  static info(name: string, detail?: string): void {
-    Trackless.recordErrorEvent(name, "info", detail);
+  static info(name: string, detail?: string | null): void {
+    Trackless.recordErrorEvent(name, "info", detail ?? undefined);
   }
 
   /**
@@ -664,7 +693,7 @@ export class Trackless {
         ...(isFirstOccurrence ? { firstOccurrences: 1 } : {}),
       });
       Trackless.debug(
-        `${severity} — ${normalized}${normalizedCode ? ` code=${normalizedCode}` : ""}${
+        `${severity} — ${normalized}${normalizedCode ? ` ${severity === "info" ? "detail" : "code"}=${normalizedCode}` : ""}${
           isFirstOccurrence ? " (first occurrence)" : ""
         }`,
       );
@@ -859,7 +888,7 @@ export class Trackless {
         Trackless.hangs.stop();
         Trackless.uncaught.stop();
       } else if (!Trackless.destroyed && Trackless.configured) {
-        Trackless.startNewSession();
+        const sessionStarted = Trackless.startNewSession();
         Trackless.startPeriodicFlush();
         Trackless.addVisibilityListener();
         if (Trackless.autoScreenTracking) {
@@ -867,6 +896,7 @@ export class Trackless {
         }
         Trackless.startHangsIfVisible();
         Trackless.startUncaughtIfWanted();
+        if (sessionStarted) Trackless.callSessionStartHook();
       }
     } catch {
       // Never throws
@@ -1103,10 +1133,44 @@ export class Trackless {
     return normalized;
   }
 
-  private static startNewSession(): void {
-    if (Trackless.session.start()) {
-      Trackless.addEvent({ type: "session", name: "start" });
-      Trackless.debug("session started");
+  /** Start a session unless one is open. True when a new session started. */
+  private static startNewSession(): boolean {
+    if (!Trackless.session.start()) return false;
+    Trackless.addEvent({ type: "session", name: "start" });
+    Trackless.debug("session started");
+    return true;
+  }
+
+  /** The config's `onSessionStart` when it is a function, else none. */
+  private static sessionStartHookFrom(config: TracklessConfig): (() => void) | null {
+    return typeof config.onSessionStart === "function" ? config.onSessionStart : null;
+  }
+
+  /**
+   * Call the app's `onSessionStart` for the session that just started. The
+   * session is already open, so whatever the hook sends counts in it: its
+   * depth, first uses and first occurrences. Never while recording is
+   * disabled. A session the hook starts itself (a reconfigure, or a
+   * `setEnabled` cycle inside it) does not call it again, so a hook can never
+   * recurse. Anything it throws is caught, reported through the warning
+   * channel and `onError`, and the session goes on.
+   */
+  private static callSessionStartHook(): void {
+    const hook = Trackless.onSessionStart;
+    if (!hook || Trackless.inSessionStartHook || !Trackless.isRecording()) return;
+    Trackless.inSessionStartHook = true;
+    try {
+      hook();
+    } catch {
+      // The thrown value is the app's own and is not quoted: it may hold anything.
+      Trackless.warn("onSessionStart threw — caught; the session goes on");
+      try {
+        Trackless.onError(new Error("onSessionStart threw — caught; the session goes on"));
+      } catch {
+        // Never throws
+      }
+    } finally {
+      Trackless.inSessionStartHook = false;
     }
   }
 
@@ -1241,8 +1305,9 @@ export class Trackless {
         Trackless.endCurrentSession();
         Trackless.performFlush(true).catch(() => {});
       } else if (document.visibilityState === "visible") {
-        Trackless.startNewSession();
+        const sessionStarted = Trackless.startNewSession();
         Trackless.startHangsIfVisible();
+        if (sessionStarted) Trackless.callSessionStartHook();
       }
     };
 

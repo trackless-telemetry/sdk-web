@@ -1049,7 +1049,7 @@ describe("Error Callback", () => {
   });
 });
 
-// ─── 10b. Debug Logging (3 tests) ───────────────────────────────────────────
+// ─── 10b. Debug Logging (4 tests) ───────────────────────────────────────────
 
 describe("Debug Logging", () => {
   it("debugLogging: true produces console output", () => {
@@ -1060,6 +1060,22 @@ describe("Debug Logging", () => {
 
     const tracklessLogs = logSpy.mock.calls.filter((c) => String(c[0]).includes("[Trackless]"));
     expect(tracklessLogs.length).toBeGreaterThanOrEqual(2); // configure + feature
+
+    logSpy.mockRestore();
+  });
+
+  it("labels an error's value code= and an info's value detail=", () => {
+    const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+
+    configure({ debugLogging: true });
+    Trackless.error("photo_upload_failed", "http.500");
+    Trackless.info("appearance", "dark");
+
+    const lines = logSpy.mock.calls.map((c) => String(c[0]));
+    expect(lines).toContain(
+      "[Trackless] error — photo_upload_failed code=http.500 (first occurrence)",
+    );
+    expect(lines).toContain("[Trackless] info — appearance detail=dark (first occurrence)");
 
     logSpy.mockRestore();
   });

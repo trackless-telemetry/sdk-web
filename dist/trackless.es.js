@@ -1,4 +1,4 @@
-class g {
+class m {
   constructor(t = 1e3) {
     this.aggregated = /* @__PURE__ */ new Map(), this.individual = [], this.maxItems = t;
   }
@@ -15,24 +15,24 @@ class g {
     if (n)
       return n.durations || (n.durations = []), t.duration !== void 0 ? n.durations.push(t.duration) : t.durations && n.durations.push(...t.durations), delete n.duration, !0;
     if (this.totalSize >= this.maxItems) return !1;
-    const i = { ...t };
-    return i.duration !== void 0 ? (i.durations = [i.duration], delete i.duration) : i.durations || (i.durations = []), this.aggregated.set(r, i), !0;
+    const s = { ...t };
+    return s.duration !== void 0 ? (s.durations = [s.duration], delete s.duration) : s.durations || (s.durations = []), this.aggregated.set(r, s), !0;
   }
   /** Drain the buffer into an EventPayload and clear it. */
   drain(t, r) {
-    for (const o of this.aggregated.values())
-      o.firstUses !== void 0 && !(o.firstUses >= 1) && delete o.firstUses, o.firstOccurrences !== void 0 && !(o.firstOccurrences >= 1) && delete o.firstOccurrences;
+    for (const a of this.aggregated.values())
+      a.firstUses !== void 0 && !(a.firstUses >= 1) && delete a.firstUses, a.firstOccurrences !== void 0 && !(a.firstOccurrences >= 1) && delete a.firstOccurrences;
     const n = [...this.aggregated.values(), ...this.individual];
     if (this.aggregated.clear(), this.individual = [], n.length === 0) return [];
-    const i = /* @__PURE__ */ new Date(), a = `${i.getFullYear()}-${String(i.getMonth() + 1).padStart(2, "0")}-${String(i.getDate()).padStart(2, "0")}`, c = [];
-    for (let o = 0; o < n.length; o += 100)
-      c.push({
-        date: a,
+    const s = /* @__PURE__ */ new Date(), o = `${s.getFullYear()}-${String(s.getMonth() + 1).padStart(2, "0")}-${String(s.getDate()).padStart(2, "0")}`, u = [];
+    for (let a = 0; a < n.length; a += 100)
+      u.push({
+        date: o,
         environment: t,
         context: r,
-        events: n.slice(o, o + 100)
+        events: n.slice(a, a + 100)
       });
-    return c;
+    return u;
   }
   /** Clear the buffer without draining */
   clear() {
@@ -63,8 +63,8 @@ class g {
     }
   }
 }
-const m = [3e4, 6e4, 3e5, 9e5, 36e5];
-class y {
+const y = [3e4, 6e4, 3e5, 9e5, 36e5];
+class E {
   constructor() {
     this.consecutiveFailures = 0, this.nextRetryAt = 0;
   }
@@ -79,133 +79,133 @@ class y {
   /** Record a flush failure — advances backoff schedule */
   recordFailure() {
     this.consecutiveFailures++;
-    const t = Math.min(this.consecutiveFailures - 1, m.length - 1);
-    this.nextRetryAt = Date.now() + m[t];
+    const t = Math.min(this.consecutiveFailures - 1, y.length - 1);
+    this.nextRetryAt = Date.now() + y[t];
   }
   /** Current consecutive failure count (for testing) */
   get failures() {
     return this.consecutiveFailures;
   }
 }
-const C = "0.7.0", I = {
-  version: C
+const U = "0.8.0", P = {
+  version: U
 };
-function h() {
+function p() {
   return typeof navigator < "u" ? navigator : {};
 }
-function O(s, t, r) {
-  const { context: n, omitted: i } = z({
+function z(i, t, r) {
+  const { context: n, omitted: s } = x({
     platform: "web",
-    osVersion: D(),
-    deviceClass: x(),
-    region: W(),
-    language: X(),
-    browser: B(),
-    os: G(),
-    appVersion: s,
+    osVersion: X(),
+    deviceClass: B(),
+    region: j(),
+    language: K(),
+    browser: q(),
+    os: Z(),
+    appVersion: i,
     buildNumber: t,
-    sdkVersion: `web/${I.version}`
+    sdkVersion: `web/${P.version}`
     // No install-age or distribution-channel field: the SDKs read no install
     // metadata, and the page hostname is never sent.
   });
-  return r && i.forEach(r), n;
+  return r && s.forEach(r), n;
 }
-const v = /^[a-zA-Z0-9._-]{1,50}$/, M = /^[0-9]+(\.[0-9]+){0,2}$/;
-function z(s) {
-  const t = { ...s }, r = [], n = (i, a) => {
-    const c = t[i];
-    c !== void 0 && (typeof c == "string" && a.test(c) || (delete t[i], r.push(i)));
+const v = /^[a-zA-Z0-9._-]{1,50}$/, V = /^[0-9]+(\.[0-9]+){0,2}$/;
+function x(i) {
+  const t = { ...i }, r = [], n = (s, o) => {
+    const u = t[s];
+    u !== void 0 && (typeof u == "string" && o.test(u) || (delete t[s], r.push(s)));
   };
-  return n("appVersion", v), n("buildNumber", v), n("osVersion", M), { context: t, omitted: r };
+  return n("appVersion", v), n("buildNumber", v), n("osVersion", V), { context: t, omitted: r };
 }
-const U = /^127\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/;
-function P(s) {
-  if (typeof s != "string" || s === "") return !1;
-  const t = s.toLowerCase().replace(/\.$/, "");
+const k = /^127\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/;
+function W(i) {
+  if (typeof i != "string" || i === "") return !1;
+  const t = i.toLowerCase().replace(/\.$/, "");
   if (t === "localhost" || t.endsWith(".localhost") || t === "[::1]" || t === "::1" || t === "0.0.0.0") return !0;
-  const r = U.exec(t);
+  const r = k.exec(t);
   return r !== null && r.slice(1).every((n) => Number(n) <= 255);
 }
-function V() {
-  var s;
+function G() {
+  var i;
   try {
-    return typeof window > "u" ? "production" : P((s = window.location) == null ? void 0 : s.hostname) ? "sandbox" : "production";
+    return typeof window > "u" ? "production" : W((i = window.location) == null ? void 0 : i.hostname) ? "sandbox" : "production";
   } catch {
     return "production";
   }
 }
-function D() {
+function X() {
   try {
-    const s = h().userAgentData;
-    if (s != null && s.platformVersion) {
-      const a = s.platformVersion.split(".")[0];
-      if (a) return a;
+    const i = p().userAgentData;
+    if (i != null && i.platformVersion) {
+      const o = i.platformVersion.split(".")[0];
+      if (o) return o;
     }
     const t = typeof navigator < "u" ? navigator.userAgent : "";
     if (!t) return;
     let r;
     const n = t.match(/Windows NT (\d+\.\d+)/);
     if (n && (r = n[1]), !r) {
-      const a = t.match(/(?:iPhone|CPU) OS (\d+)[_.](\d+)/);
-      a && (r = `${a[1]}.${a[2]}`);
+      const o = t.match(/(?:iPhone|CPU) OS (\d+)[_.](\d+)/);
+      o && (r = `${o[1]}.${o[2]}`);
     }
     if (!r) {
-      const a = t.match(/Android (\d+(?:\.\d+)?)/);
-      if (a) {
-        const c = a[1];
-        r = c.includes(".") ? c : `${c}.0`;
+      const o = t.match(/Android (\d+(?:\.\d+)?)/);
+      if (o) {
+        const u = o[1];
+        r = u.includes(".") ? u : `${u}.0`;
       }
     }
     if (!r) {
-      const a = t.match(/CrOS \S+ (\d+\.\d+)/);
-      a && (r = a[1]);
+      const o = t.match(/CrOS \S+ (\d+\.\d+)/);
+      o && (r = o[1]);
     }
     return (r == null ? void 0 : r.split(".")[0]) || void 0;
   } catch {
     return;
   }
 }
-function x() {
+function B() {
   try {
     if (typeof navigator > "u" || typeof window > "u")
       return;
-    const s = navigator.maxTouchPoints > 0, t = window.innerWidth;
-    return s && t < 768 ? "phone" : s && t < 1024 ? "tablet" : "desktop";
+    const i = navigator.maxTouchPoints > 0, t = window.innerWidth;
+    return i && t < 768 ? "phone" : i && t < 1024 ? "tablet" : "desktop";
   } catch {
     return;
   }
 }
-function W() {
-  var s, t;
+function j() {
+  var i, t;
   try {
-    const r = ((s = navigator.languages) == null ? void 0 : s[0]) ?? navigator.language;
+    const r = ((i = navigator.languages) == null ? void 0 : i[0]) ?? navigator.language;
     if (r) {
-      const a = r.split("-");
-      if (a[1]) return a[1].toUpperCase();
+      const o = r.split("-");
+      if (o[1]) return o[1].toUpperCase();
     }
     return (t = new Intl.DateTimeFormat().resolvedOptions().locale.split("-")[1]) == null ? void 0 : t.toUpperCase();
   } catch {
     return;
   }
 }
-function X() {
-  var s;
+function K() {
+  var i;
   try {
-    const t = ((s = navigator.languages) == null ? void 0 : s[0]) ?? navigator.language;
+    const t = ((i = navigator.languages) == null ? void 0 : i[0]) ?? navigator.language;
     if (t) {
-      const i = t.split("-")[0].toLowerCase();
-      if (i) return i;
+      const s = t.split("-")[0].toLowerCase();
+      if (s) return s;
     }
     return new Intl.DateTimeFormat().resolvedOptions().locale.split("-")[0].toLowerCase() || void 0;
   } catch {
     return;
   }
 }
-function B() {
+function q() {
   try {
-    const s = h();
-    if (s.webdriver) return "bot";
-    const t = s.userAgentData;
+    const i = p();
+    if (i.webdriver) return "bot";
+    const t = i.userAgentData;
     if (t != null && t.brands) {
       const r = t.brands.map((n) => n.brand.toLowerCase());
       if (r.some((n) => n.includes("edge") || n.includes("edg"))) return "edge";
@@ -217,11 +217,11 @@ function B() {
     return "other";
   }
 }
-function G() {
+function Z() {
   try {
-    const s = h().userAgentData;
-    if (s != null && s.platform) {
-      const r = s.platform.toLowerCase();
+    const i = p().userAgentData;
+    if (i != null && i.platform) {
+      const r = i.platform.toLowerCase();
       return r === "macos" || r === "mac os x" ? "macos" : r === "windows" ? "windows" : r === "linux" || r.includes("cros") ? "linux" : r === "android" ? "android" : r === "ios" ? "ios" : "other";
     }
     const t = navigator.userAgent;
@@ -230,7 +230,7 @@ function G() {
     return "other";
   }
 }
-class E {
+class w {
   constructor() {
     this.startTime = 0, this.depth = 0, this.active = !1;
   }
@@ -262,7 +262,7 @@ class E {
     this.active = !1;
   }
 }
-class w {
+class S {
   constructor() {
     this.seen = /* @__PURE__ */ new Set();
   }
@@ -296,19 +296,19 @@ class b {
     this.seen.clear();
   }
 }
-const N = 50, d = 86400;
-function j() {
+const C = 50, l = 86400;
+function Y() {
   return typeof performance < "u" && typeof performance.now == "function" ? performance.now() : Date.now();
 }
-class k {
+class J {
   /** @param clock Millisecond clock — injectable for testing. */
-  constructor(t = j) {
+  constructor(t = Y) {
     this.clock = t, this.open = /* @__PURE__ */ new Map(), this.sequence = 0, this.discardedThrough = 0, this.warnedCap = !1;
   }
   /** Start (or restart) the timer for an already-normalized name. */
   start(t) {
     const r = this.open.has(t);
-    if (!r && this.open.size >= N) {
+    if (!r && this.open.size >= C) {
       const n = !this.warnedCap;
       return this.warnedCap = !0, { capReached: !0, shouldWarn: n };
     }
@@ -340,44 +340,44 @@ class k {
     return this.open.size;
   }
 }
-const K = 60;
-function f() {
+const Q = 60;
+function h() {
   if (typeof performance > "u" || typeof performance.getEntriesByType != "function")
     return null;
-  const s = performance.getEntriesByType("navigation")[0];
-  return s && typeof s.loadEventStart == "number" ? s : null;
+  const i = performance.getEntriesByType("navigation")[0];
+  return i && typeof i.loadEventStart == "number" ? i : null;
 }
-function q() {
+function _() {
   return typeof document < "u" && document.prerendering === !0;
 }
-function S() {
+function R() {
   return typeof document < "u" && document.visibilityState === "hidden";
 }
-function Z() {
+function ee() {
   try {
-    const s = typeof PerformanceObserver < "u" ? PerformanceObserver.supportedEntryTypes : void 0;
-    return Array.isArray(s) && s.includes("visibility-state");
+    const i = typeof PerformanceObserver < "u" ? PerformanceObserver.supportedEntryTypes : void 0;
+    return Array.isArray(i) && i.includes("visibility-state");
   } catch {
     return !1;
   }
 }
-function Y(s) {
+function te(i) {
   try {
     return performance.getEntriesByType(
       "visibility-state"
-    ).some((r) => r.name === "hidden" && r.startTime <= s);
+    ).some((r) => r.name === "hidden" && r.startTime <= i);
   } catch {
     return !1;
   }
 }
-function R() {
-  const s = f();
-  return !s || !(s.loadEventStart > 0) ? null : (s.loadEventStart - s.startTime) / 1e3;
+function A() {
+  const i = h();
+  return !i || !(i.loadEventStart > 0) ? null : (i.loadEventStart - i.startTime) / 1e3;
 }
-function J(s) {
-  return Number.isFinite(s) && s >= 0 && s <= K;
+function re(i) {
+  return Number.isFinite(i) && i >= 0 && i <= Q;
 }
-class Q {
+class ne {
   constructor() {
     this.armed = !1, this.loadHandler = null, this.visibilityHandler = null;
   }
@@ -387,23 +387,23 @@ class Q {
    * where there is no navigation entry, or for a launch the rules above skip.
    */
   arm(t) {
-    if (this.armed || (this.armed = !0, q())) return;
-    const r = Z();
-    if (!r && S()) return;
+    if (this.armed || (this.armed = !0, _())) return;
+    const r = ee();
+    if (!r && R()) return;
     const n = () => {
-      const i = f();
-      if (!i || !(i.loadEventStart > 0) || typeof i.activationStart == "number" && i.activationStart > 0 || r && Y(i.loadEventStart)) return;
-      const a = (i.loadEventStart - i.startTime) / 1e3;
-      J(a) && t(a);
+      const s = h();
+      if (!s || !(s.loadEventStart > 0) || typeof s.activationStart == "number" && s.activationStart > 0 || r && te(s.loadEventStart)) return;
+      const o = (s.loadEventStart - s.startTime) / 1e3;
+      re(o) && t(o);
     };
-    if (R() !== null) {
+    if (A() !== null) {
       n();
       return;
     }
-    typeof window > "u" || !f() || (!r && typeof document < "u" && (this.visibilityHandler = () => {
-      S() && this.stopListening();
+    typeof window > "u" || !h() || (!r && typeof document < "u" && (this.visibilityHandler = () => {
+      R() && this.stopListening();
     }, document.addEventListener("visibilitychange", this.visibilityHandler)), this.loadHandler = () => {
-      if (this.stopListening(), R() !== null) {
+      if (this.stopListening(), A() !== null) {
         n();
         return;
       }
@@ -423,26 +423,26 @@ class Q {
     return this.loadHandler !== null;
   }
 }
-const _ = 250;
-function ee() {
+const ie = 250;
+function se() {
   try {
     return typeof PerformanceObserver < "u" && Array.isArray(PerformanceObserver.supportedEntryTypes) && PerformanceObserver.supportedEntryTypes.includes("longtask");
   } catch {
     return !1;
   }
 }
-class te {
+class oe {
   constructor() {
     this.observer = null;
   }
   /** Start observing, when supported and not already running. */
   start(t) {
-    if (!(this.observer || !ee()))
+    if (!(this.observer || !se()))
       try {
         const r = new PerformanceObserver((n) => {
           try {
-            for (const i of n.getEntries())
-              i.duration >= _ && t(i.duration / 1e3);
+            for (const s of n.getEntries())
+              s.duration >= ie && t(s.duration / 1e3);
           } catch {
           }
         });
@@ -466,32 +466,32 @@ class te {
     return this.observer !== null;
   }
 }
-const re = [
+const ae = [
   "chrome-extension:",
   "moz-extension:",
   "safari-extension:",
   "safari-web-extension:"
-], A = "non_error";
-function ne(s) {
-  if (typeof s != "string" || s === "") return !1;
-  const t = s.toLowerCase();
-  return re.some((r) => t.startsWith(r));
+], $ = "non_error";
+function ue(i) {
+  if (typeof i != "string" || i === "") return !1;
+  const t = i.toLowerCase();
+  return ae.some((r) => t.startsWith(r));
 }
-function ie(s) {
-  return s instanceof Error ? !0 : Object.prototype.toString.call(s) === "[object Error]";
+function ce(i) {
+  return i instanceof Error ? !0 : Object.prototype.toString.call(i) === "[object Error]";
 }
-function T(s) {
-  if (!ie(s)) return A;
-  const t = s.name;
-  return typeof t == "string" ? t : A;
+function D(i) {
+  if (!ce(i)) return $;
+  const t = i.name;
+  return typeof t == "string" ? t : $;
 }
-function se(s) {
-  return s.error === null || s.error === void 0 || ne(s.filename) ? null : T(s.error);
+function de(i) {
+  return i.error === null || i.error === void 0 || ue(i.filename) ? null : D(i.error);
 }
-function ae(s) {
-  return T(s.reason);
+function le(i) {
+  return D(i.reason);
 }
-class oe {
+class fe {
   constructor() {
     this.errorHandler = null, this.rejectionHandler = null;
   }
@@ -505,13 +505,13 @@ class oe {
       try {
         this.errorHandler = (r) => {
           try {
-            const n = se(r);
+            const n = de(r);
             n !== null && t(n);
           } catch {
           }
         }, this.rejectionHandler = (r) => {
           try {
-            t(ae(r));
+            t(le(r));
           } catch {
           }
         }, window.addEventListener("error", this.errorHandler), window.addEventListener("unhandledrejection", this.rejectionHandler);
@@ -528,35 +528,181 @@ class oe {
     this.errorHandler = null, this.rejectionHandler = null;
   }
 }
-const ce = 1e4;
-async function ue(s, t, r, n = ce, i = !1) {
-  const a = new AbortController(), c = setTimeout(() => a.abort(), n);
+const he = 1e4;
+async function pe(i, t, r, n = he, s = !1) {
+  const o = new AbortController(), u = setTimeout(() => o.abort(), n);
   try {
-    const o = await fetch(s, {
+    const a = await fetch(i, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         "X-Api-Key": t
       },
       body: JSON.stringify(r),
-      signal: a.signal,
-      keepalive: i
+      signal: o.signal,
+      keepalive: s
     });
-    clearTimeout(c);
-    let p;
+    clearTimeout(u);
+    let g;
     try {
-      p = await o.json();
+      g = await a.json();
     } catch {
     }
-    return { status: o.status, body: p };
-  } catch (o) {
-    throw clearTimeout(c), o;
+    return { status: a.status, body: g };
+  } catch (a) {
+    throw clearTimeout(u), a;
   }
 }
-const de = /^[a-z0-9_-]+(\.[a-z0-9_-]+)*$/, u = 100, F = "it normalized to an empty or disallowed value (raw name omitted: it may contain PII)", L = 60, le = 1e4, fe = 6e4, he = 100, pe = "https://api.tracklesstelemetry.com", $ = "trackless.", ge = "trackless.launch", me = "trackless.hang", ye = "trackless.uncaught", ve = "unknown", l = String.raw`\u00A1-\u167F\u1681-\u1FFF\u200B-\u2027\u202A-\u202E\u2030-\u205E\u2060-\u2FFF\u3001-\uFEFE\uFF00-\u{10FFFF}`, Ee = new RegExp(
-  String.raw`[A-Za-z0-9._%+\-${l}]{1,64}@[A-Za-z0-9.\-${l}]{1,255}\.[A-Za-z${l}]{2,}`,
+const ge = 16, me = 1e9, ye = 99999999, Ee = ["night", "morning", "afternoon", "evening"], ve = ["succeeded", "failed", "cancelled"], we = [
+  "granted",
+  "limited",
+  "provisional",
+  "denied",
+  "undetermined"
+], Se = [
+  "widget",
+  "notification",
+  "deep_link",
+  "shortcut",
+  "spotlight",
+  "app_clip",
+  "other"
+], H = /* @__PURE__ */ new Set();
+let M = !1;
+function be(i) {
+  M = i;
+}
+function c(i, t) {
+  return H.has(i) || (H.add(i), M || console.warn(
+    `[Trackless] TracklessDetail.${i} — ${t}; returned null, so the event is sent with no detail (logged once)`
+  )), null;
+}
+function F(i) {
+  if (i === null || typeof i != "object" || typeof i.getHours != "function")
+    return null;
+  const t = i.getHours();
+  return Number.isInteger(t) && t >= 0 && t <= 23 ? t : null;
+}
+function Re(i) {
+  if (!Array.isArray(i) || i.length === 0 || i.length > ge) return !1;
+  for (let t = 0; t < i.length; t++) {
+    const r = i[t];
+    if (!Number.isInteger(r) || r < 0 || r >= me) return !1;
+    if (t > 0) {
+      const n = i[t - 1];
+      if (r <= n || r === n + 1 && n > ye) return !1;
+    }
+  }
+  return !0;
+}
+const L = "edges must be 1 to 16 strictly ascending integers from 0 to 999,999,999, with no edge above 99,999,999 followed directly by the next integer", ze = {
+  /**
+   * The hour of `date` in the device's local time zone: `hour.00` … `hour.23`.
+   * The time zone itself is never sent. `null` for an invalid `Date`.
+   *
+   * On a rarely used feature, an hour splits a day's count into cells that
+   * can each hold a single use; prefer `partOfDay()` there.
+   */
+  hourOfDay(i = /* @__PURE__ */ new Date()) {
+    try {
+      const t = F(i);
+      return t === null ? c("hourOfDay", "the date is not a valid Date") : t < 10 ? `hour.0${t}` : `hour.${t}`;
+    } catch {
+      return c("hourOfDay", "the date is not a valid Date");
+    }
+  },
+  /**
+   * The part of day of `date` in the device's local time zone:
+   * `part.night` (00–05), `part.morning` (06–11), `part.afternoon` (12–17) or
+   * `part.evening` (18–23). `null` for an invalid `Date`.
+   */
+  partOfDay(i = /* @__PURE__ */ new Date()) {
+    try {
+      const t = F(i);
+      return t === null ? c("partOfDay", "the date is not a valid Date") : `part.${Ee[Math.floor(t / 6)]}`;
+    } catch {
+      return c("partOfDay", "the date is not a valid Date");
+    }
+  },
+  /**
+   * The bucket `value` falls in, given `edges`, the ascending lower bounds of
+   * the buckets. With `[0, 1, 2, 6, 11]`: below 0 → `range.under0`, 0 →
+   * `range.0`, 2…5 → `range.2to5`, 11 and up → `range.11plus`.
+   *
+   * `null` when `value` is not a safe integer or the edges are invalid: no
+   * edges, more than 16, out of order or repeated, negative, a billion or
+   * more, or an edge above 99,999,999 followed directly by the next integer
+   * (that bucket would be nine digits alone, which is removed as an SSN).
+   */
+  range(i, t) {
+    try {
+      if (!Re(t)) return c("range", L);
+      if (!Number.isSafeInteger(i)) return c("range", "the value must be an integer");
+      if (i < t[0]) return `range.under${t[0]}`;
+      let r = t.length - 1;
+      for (; t[r] > i; ) r--;
+      const n = t[r];
+      if (r === t.length - 1) return `range.${n}plus`;
+      const s = t[r + 1] - 1;
+      return s === n ? `range.${n}` : `range.${n}to${s}`;
+    } catch {
+      return c("range", L);
+    }
+  },
+  /**
+   * How an operation ended: `outcome.succeeded`, `outcome.failed` or
+   * `outcome.cancelled`. `null` for any other value.
+   */
+  outcome(i) {
+    return ve.includes(i) ? `outcome.${i}` : c("outcome", 'the outcome must be "succeeded", "failed" or "cancelled"');
+  },
+  /** A setting's state: `flag.on` or `flag.off`. */
+  flag(i) {
+    return i ? "flag.on" : "flag.off";
+  },
+  /**
+   * An HTTP status code, for an `error()` code or a detail: `404` →
+   * `http.404`. `null` outside 100–599 or for a non-integer.
+   */
+  httpStatus(i) {
+    return Number.isInteger(i) && i >= 100 && i <= 599 ? `http.${i}` : c("httpStatus", "the code must be an integer from 100 to 599");
+  },
+  /**
+   * A permission's state: `perm.granted`, `perm.limited`, `perm.provisional`,
+   * `perm.denied` or `perm.undetermined`. Also takes the Permissions API's
+   * `PermissionState` directly, so `"prompt"` (not asked yet) is
+   * `perm.undetermined`. `null` for any other value.
+   *
+   * The SDK calls no permission API: the app reads the state itself, for
+   * example with `navigator.permissions.query({ name: "notifications" })`,
+   * and sends it as a session property from `onSessionStart`.
+   */
+  permission(i) {
+    return i === "prompt" ? "perm.undetermined" : we.includes(i) ? `perm.${i}` : c(
+      "permission",
+      'the state must be "granted", "limited", "provisional", "denied", "undetermined" or "prompt"'
+    );
+  },
+  /**
+   * How the app was opened from outside: `source.widget`,
+   * `source.notification`, `source.deep_link`, `source.shortcut`,
+   * `source.spotlight`, `source.app_clip` or `source.other`. `null` for any
+   * other value. Never the link itself.
+   *
+   * It exists for parity with the native SDKs: the web starter set sends no
+   * `opened_from`, because on the web the only signals are the referrer and
+   * the URL, which are never sent.
+   */
+  source(i) {
+    return Se.includes(i) ? `source.${i}` : c(
+      "source",
+      'the source must be "widget", "notification", "deep_link", "shortcut", "spotlight", "app_clip" or "other"'
+    );
+  }
+}, Ae = /^[a-z0-9_-]+(\.[a-z0-9_-]+)*$/, d = 100, N = "it normalized to an empty or disallowed value (raw name omitted: it may contain PII)", T = 60, $e = 1e4, He = 6e4, Fe = 100, Le = "https://api.tracklesstelemetry.com", I = "trackless.", Ne = "trackless.launch", Te = "trackless.hang", Ie = "trackless.uncaught", Oe = "unknown", f = String.raw`\u00A1-\u167F\u1681-\u1FFF\u200B-\u2027\u202A-\u202E\u2030-\u205E\u2060-\u2FFF\u3001-\uFEFE\uFF00-\u{10FFFF}`, Ce = new RegExp(
+  String.raw`[A-Za-z0-9._%+\-${f}]{1,64}@[A-Za-z0-9.\-${f}]{1,255}\.[A-Za-z${f}]{2,}`,
   "gu"
-), we = 50 * 1024, be = {
+), De = 50 * 1024, Me = {
   /** @deprecated Nothing reads `debug` — it is sent as `info`. Call `Trackless.info(name, detail?)`. */
   DEBUG: "debug",
   /** @deprecated Call `Trackless.info(name, detail?)` instead of passing this to `error()`. */
@@ -567,9 +713,9 @@ const de = /^[a-z0-9_-]+(\.[a-z0-9_-]+)*$/, u = 100, F = "it normalized to an em
   ERROR: "error",
   /** @deprecated Nothing reads `fatal` — it is sent as `error`. Call `Trackless.error(name, code?)`. */
   FATAL: "fatal"
-}, Se = new Set(Object.values(be));
-function Re(s) {
-  return s === "info" || s === "debug" ? "info" : "error";
+}, Ue = new Set(Object.values(Me));
+function Pe(i) {
+  return i === "info" || i === "debug" ? "info" : "error";
 }
 const e = class e {
   /** Whether the SDK has been configured and is ready to record events. */
@@ -582,18 +728,19 @@ const e = class e {
    * Safe to call again at runtime, for example to switch API key when the user
    * changes organization. A repeat call whose settings all match the running
    * configuration keeps the current session and buffer and only replaces
-   * `onError`. A call that changes any setting ends the current session, sends
-   * its buffered events under the previous key, endpoint and environment, and
-   * then starts fresh exactly as a first call does.
+   * `onError` and `onSessionStart` (without calling the new hook). A call that
+   * changes any setting ends the current session, sends its buffered events
+   * under the previous key, endpoint and environment, and then starts fresh
+   * exactly as a first call does, `onSessionStart` included.
    */
   static configure(t) {
     try {
       const r = {
         apiKey: t.apiKey,
-        endpoint: t.endpoint ?? pe,
-        environment: t.environment ?? V(),
+        endpoint: t.endpoint ?? Le,
+        environment: t.environment ?? G(),
         enabled: t.enabled ?? !0,
-        flushIntervalSeconds: t.flushIntervalSeconds ?? L,
+        flushIntervalSeconds: t.flushIntervalSeconds ?? T,
         autoScreenTracking: t.autoScreenTracking ?? !1,
         debugLogging: t.debugLogging ?? !1,
         suppressWarnings: t.suppressWarnings ?? !1,
@@ -608,62 +755,71 @@ const e = class e {
       if (e.isConfigured) {
         if (e.matchesRunningSettings(r)) {
           e.onError = t.onError ?? (() => {
-          }), e.debug("configure — settings unchanged, keeping the current session");
+          }), e.onSessionStart = e.sessionStartHookFrom(t), e.debug("configure — settings unchanged, keeping the current session");
           return;
         }
         e.retireRunningConfiguration(), n = !0;
       }
       e.apiKey = r.apiKey, e.endpoint = r.endpoint, e.environment = r.environment, e.enabled = r.enabled, e.onError = t.onError ?? (() => {
-      }), e.flushIntervalSeconds = r.flushIntervalSeconds, e.autoScreenTracking = r.autoScreenTracking, e.debugLogging = r.debugLogging, e.suppressWarnings = r.suppressWarnings, e.appVersion = r.appVersion, e.buildNumber = r.buildNumber, e.measureLaunch = r.measureLaunch, e.launchThresholdSeconds = r.launchThresholdSeconds, e.detectHangs = r.detectHangs, e.captureUncaught = r.captureUncaught, e.buffer = new g(), e.circuitBreaker = new y(), e.context = O(
+      }), e.onSessionStart = e.sessionStartHookFrom(t), e.flushIntervalSeconds = r.flushIntervalSeconds, e.autoScreenTracking = r.autoScreenTracking, e.debugLogging = r.debugLogging, e.suppressWarnings = r.suppressWarnings, be(r.suppressWarnings), e.appVersion = r.appVersion, e.buildNumber = r.buildNumber, e.measureLaunch = r.measureLaunch, e.launchThresholdSeconds = r.launchThresholdSeconds, e.detectHangs = r.detectHangs, e.captureUncaught = r.captureUncaught, e.buffer = new m(), e.circuitBreaker = new E(), e.context = z(
         r.appVersion,
         r.buildNumber,
-        (i) => e.warn(
-          i === "osVersion" ? "osVersion could not be read as a version number — left out of every payload" : `${i} is not 1–50 letters, digits, ".", "_" or "-" — left out of every payload; pass a valid value, or omit the option`
+        (o) => e.warn(
+          o === "osVersion" ? "osVersion could not be read as a version number — left out of every payload" : `${o} is not 1–50 letters, digits, ".", "_" or "-" — left out of every payload; pass a valid value, or omit the option`
         )
-      ), e.session = new E(), e.featureReach = new w(), e.errorReach = new b(), e.screenViewCooldowns = /* @__PURE__ */ new Map(), e.bufferFullWarned = !1, e.preConfigureWarned = !1, e.destroyed = !1, e.configured = !0, n && e.debug(
+      ), e.session = new w(), e.featureReach = new S(), e.errorReach = new b(), e.screenViewCooldowns = /* @__PURE__ */ new Map(), e.bufferFullWarned = !1, e.preConfigureWarned = !1, e.destroyed = !1, e.configured = !0, n && e.debug(
         "reconfigured — previous session ended and flushed under the previous settings"
       ), e.debug(
         `configured — env=${e.environment} endpoint=${e.endpoint} flush=${e.flushIntervalSeconds}s`
       ), t.launchThresholdSeconds !== void 0 && r.launchThresholdSeconds === void 0 && e.warn(
         "launchThresholdSeconds is not a positive number — trackless.launch is sent without a threshold"
-      ), e.enabled && (e.startNewSession(), e.startPeriodicFlush(), e.addVisibilityListener(), e.autoScreenTracking && e.setupAutoScreenTracking(), e.startHangsIfVisible(), e.startUncaughtIfWanted()), r.measureLaunch && e.launch.arm((i) => e.deliverLaunch(i));
+      );
+      let s = !1;
+      e.enabled && (s = e.startNewSession(), e.startPeriodicFlush(), e.addVisibilityListener(), e.autoScreenTracking && e.setupAutoScreenTracking(), e.startHangsIfVisible(), e.startUncaughtIfWanted()), r.measureLaunch && e.launch.arm((o) => e.deliverLaunch(o)), s && e.callSessionStartHook();
     } catch {
       e.enabled = !1;
     }
   }
-  /** Record a view event. */
+  /**
+   * Record a view event. `detail` may be `null` (a `TracklessDetail` helper's
+   * answer to input it cannot write): the view is then sent with no detail.
+   */
   static view(t, r) {
     try {
       if (!e.canRecord()) return;
       const n = e.normalizeName(t);
       if (!n) return;
-      const i = r !== void 0 ? e.normalizeField(r, u) : void 0;
+      const s = r != null ? e.normalizeField(r, d) : void 0;
       e.session.recordActivity(), e.addEvent({
         type: "view",
         name: n,
-        ...i ? { detail: i } : {}
+        ...s ? { detail: s } : {}
       }), e.debug(
-        `view — ${n}${i ? ` detail=${i}` : ""}`
+        `view — ${n}${s ? ` detail=${s}` : ""}`
       ), e.checkFlushThreshold();
     } catch {
     }
   }
-  /** Record a feature usage event. */
+  /**
+   * Record a feature usage event. `detail` may be `null` (a `TracklessDetail`
+   * helper's answer to input it cannot write): the feature is then sent with
+   * no detail.
+   */
   static feature(t, r) {
     try {
       if (!e.canRecord()) return;
       const n = e.normalizeName(t);
       if (!n) return;
-      const i = r !== void 0 ? e.normalizeField(r, u) : void 0;
+      const s = r != null ? e.normalizeField(r, d) : void 0;
       e.session.recordActivity();
-      const a = e.featureReach.firstUse(n);
+      const o = e.featureReach.firstUse(n);
       e.addEvent({
         type: "feature",
         name: n,
-        ...i ? { detail: i } : {},
-        ...a ? { firstUses: 1 } : {}
+        ...s ? { detail: s } : {},
+        ...o ? { firstUses: 1 } : {}
       }), e.debug(
-        `feature — ${n}${i ? ` detail=${i}` : ""}${a ? " (first use)" : ""}`
+        `feature — ${n}${s ? ` detail=${s}` : ""}${o ? " (first use)" : ""}`
       ), e.checkFlushThreshold();
     } catch {
     }
@@ -672,14 +828,14 @@ const e = class e {
   static funnel(t, r, n) {
     try {
       if (!e.canRecord() || typeof r != "number" || !Number.isInteger(r) || r < 0) return;
-      const i = e.normalizeName(t), a = e.normalizeName(n);
-      if (!i || !a) return;
+      const s = e.normalizeName(t), o = e.normalizeName(n);
+      if (!s || !o) return;
       e.session.recordActivity(), e.addEvent({
         type: "funnel",
-        name: i,
-        step: a,
+        name: s,
+        step: o,
         stepIndex: r
-      }), e.debug(`funnel — ${i}/${a} step=${r}`), e.checkFlushThreshold();
+      }), e.debug(`funnel — ${s}/${o} step=${r}`), e.checkFlushThreshold();
     } catch {
     }
   }
@@ -693,16 +849,16 @@ const e = class e {
   static performance(t, r, n) {
     try {
       if (!e.canRecord()) return;
-      const i = e.normalizeName(t);
-      if (!i || (e.warnIfReserved(i), typeof r != "number" || r < 0) || n !== void 0 && (typeof n != "number" || n <= 0))
+      const s = e.normalizeName(t);
+      if (!s || (e.warnIfReserved(s), typeof r != "number" || r < 0) || n !== void 0 && (typeof n != "number" || n <= 0))
         return;
       e.session.recordActivity(), e.addEvent({
         type: "performance",
-        name: i,
+        name: s,
         duration: r,
         ...n !== void 0 ? { threshold: n } : {}
       }), e.debug(
-        `performance — ${i} duration=${r}s${n !== void 0 ? ` threshold=${n}s` : ""}`
+        `performance — ${s} duration=${r}s${n !== void 0 ? ` threshold=${n}s` : ""}`
       ), e.checkFlushThreshold();
     } catch {
     }
@@ -729,7 +885,7 @@ const e = class e {
       e.warnIfReserved(r);
       const n = e.timers.start(r);
       typeof n == "object" && n.shouldWarn && e.warn(
-        `timer "${r}" not started — ${N} timers are already open (logged once per session)`
+        `timer "${r}" not started — ${C} timers are already open (logged once per session)`
       );
     } catch {
     }
@@ -744,11 +900,11 @@ const e = class e {
    */
   static stopTimer(t, r) {
     try {
-      const n = e.normalizeField(t, u);
+      const n = e.normalizeField(t, d);
       if (!n) return;
-      const i = e.timers.stop(n);
-      if (i === null) return;
-      e.recordTimer(n, i, r);
+      const s = e.timers.stop(n);
+      if (s === null) return;
+      e.recordTimer(n, s, r);
     } catch {
     }
   }
@@ -758,26 +914,26 @@ const e = class e {
    */
   static cancelTimer(t) {
     try {
-      const r = e.normalizeField(t, u);
+      const r = e.normalizeField(t, d);
       r && e.timers.cancel(r);
     } catch {
     }
   }
   static measure(t, r, n) {
-    let i = null;
+    let s = null;
     try {
-      i = e.timers.mark();
+      s = e.timers.mark();
     } catch {
     }
-    const a = r();
-    return e.isThenable(a) ? Promise.resolve(a).then((c) => (e.finishMeasure(t, i, n), c)) : (e.finishMeasure(t, i, n), a);
+    const o = r();
+    return e.isThenable(o) ? Promise.resolve(o).then((u) => (e.finishMeasure(t, s, n), u)) : (e.finishMeasure(t, s, n), o);
   }
   static error(t, r, n) {
-    const i = r !== void 0 && Se.has(r);
+    const s = r != null && Ue.has(r);
     e.recordErrorEvent(
       t,
-      i ? Re(r) : "error",
-      i ? n : n ?? r
+      s ? Pe(r) : "error",
+      s ? n : n ?? r ?? void 0
     );
   }
   /**
@@ -788,10 +944,11 @@ const e = class e {
    * per session and never triggers an alert. Report configuration many sessions
    * share (a tier, a unit preference, a fallback path that fired), never
    * anything about the person. Do not share a name between `error()` and
-   * `info()`.
+   * `info()`. `detail` may be `null` (a `TracklessDetail` helper's answer to
+   * input it cannot write): the event is then sent with no detail.
    */
   static info(t, r) {
-    e.recordErrorEvent(t, "info", r);
+    e.recordErrorEvent(t, "info", r ?? void 0);
   }
   /**
    * Shared path behind `error()`, `info()` and `captureUncaught`: same
@@ -801,22 +958,22 @@ const e = class e {
    * entry. A developer's call (`fromSdk` false) warns on a reserved name and
    * counts toward the session's depth; the SDK's own send does neither.
    */
-  static recordErrorEvent(t, r, n, i = !1) {
+  static recordErrorEvent(t, r, n, s = !1) {
     try {
       if (!e.canRecord()) return;
-      const a = e.normalizeName(t);
-      if (!a) return;
-      const c = n !== void 0 ? e.normalizeField(n, u) : void 0;
-      i || (e.warnIfReserved(a, r), e.session.recordActivity());
-      const o = e.errorReach.firstOccurrence(a);
+      const o = e.normalizeName(t);
+      if (!o) return;
+      const u = n !== void 0 ? e.normalizeField(n, d) : void 0;
+      s || (e.warnIfReserved(o, r), e.session.recordActivity());
+      const a = e.errorReach.firstOccurrence(o);
       e.addEvent({
         type: "error",
-        name: a,
+        name: o,
         severity: r,
-        ...c ? { code: c } : {},
-        ...o ? { firstOccurrences: 1 } : {}
+        ...u ? { code: u } : {},
+        ...a ? { firstOccurrences: 1 } : {}
       }), e.debug(
-        `${r} — ${a}${c ? ` code=${c}` : ""}${o ? " (first occurrence)" : ""}`
+        `${r} — ${o}${u ? ` ${r === "info" ? "detail" : "code"}=${u}` : ""}${a ? " (first occurrence)" : ""}`
       ), e.checkFlushThreshold();
     } catch {
     }
@@ -828,11 +985,11 @@ const e = class e {
   static finishMeasure(t, r, n) {
     try {
       if (!r) return;
-      const i = e.timers.elapsedSince(r);
-      if (i === null) return;
-      const a = e.normalizeName(t);
-      if (!a) return;
-      e.warnIfReserved(a), e.recordTimer(a, i, n);
+      const s = e.timers.elapsedSince(r);
+      if (s === null) return;
+      const o = e.normalizeName(t);
+      if (!o) return;
+      e.warnIfReserved(o), e.recordTimer(o, s, n);
     } catch {
     }
   }
@@ -842,9 +999,9 @@ const e = class e {
    */
   static recordTimer(t, r, n) {
     if (e.canRecord()) {
-      if (!(r >= 0 && r <= d)) {
+      if (!(r >= 0 && r <= l)) {
         e.warn(
-          `dropped performance "${t}" — timer elapsed time ${r}s is outside 0–${d}s`
+          `dropped performance "${t}" — timer elapsed time ${r}s is outside 0–${l}s`
         );
         return;
       }
@@ -863,8 +1020,8 @@ const e = class e {
    * reserved prefix. `kind` names the call in the message.
    */
   static warnIfReserved(t, r = "performance") {
-    !t.startsWith($) || e.reservedPrefixWarned || (e.reservedPrefixWarned = !0, e.warn(
-      `${r} name "${t}" starts with "${$}", which is reserved for names the SDK sends itself — sent anyway (logged once)`
+    !t.startsWith(I) || e.reservedPrefixWarned || (e.reservedPrefixWarned = !0, e.warn(
+      `${r} name "${t}" starts with "${I}", which is reserved for names the SDK sends itself — sent anyway (logged once)`
     ));
   }
   /** A positive, finite threshold, or undefined. */
@@ -883,14 +1040,14 @@ const e = class e {
   static deliverLaunch(t) {
     try {
       if (!e.isRecording() || !e.measureLaunch) return;
-      e.recordSdkMetric(ge, t, e.launchThresholdSeconds);
+      e.recordSdkMetric(Ne, t, e.launchThresholdSeconds);
     } catch {
     }
   }
   /** Start the long-task observer when `detectHangs` is on and the page is visible. */
   static startHangsIfVisible() {
     e.detectHangs && (typeof document < "u" && document.visibilityState === "hidden" || e.hangs.start((t) => {
-      e.isRecording() && e.detectHangs && e.recordSdkMetric(me, t, void 0);
+      e.isRecording() && e.detectHangs && e.recordSdkMetric(Te, t, void 0);
     }));
   }
   /**
@@ -901,8 +1058,8 @@ const e = class e {
   static startUncaughtIfWanted() {
     e.captureUncaught && e.uncaught.start((t) => {
       if (!e.isRecording() || !e.captureUncaught) return;
-      const r = e.normalizeField(t, u) ?? ve;
-      e.recordErrorEvent(ye, "error", r, !0);
+      const r = e.normalizeField(t, d) ?? Oe;
+      e.recordErrorEvent(Ie, "error", r, !0);
     });
   }
   /**
@@ -911,9 +1068,9 @@ const e = class e {
    * not anything the user did.
    */
   static recordSdkMetric(t, r, n) {
-    if (!(r >= 0 && r <= d)) {
+    if (!(r >= 0 && r <= l)) {
       e.warn(
-        `dropped performance "${t}" — measured ${r}s is outside 0–${d}s`
+        `dropped performance "${t}" — measured ${r}s is outside 0–${l}s`
       );
       return;
     }
@@ -939,7 +1096,12 @@ const e = class e {
    */
   static setEnabled(t) {
     try {
-      e.debug(`setEnabled — ${t}`), e.enabled = t, t ? !e.destroyed && e.configured && (e.startNewSession(), e.startPeriodicFlush(), e.addVisibilityListener(), e.autoScreenTracking && e.setupAutoScreenTracking(), e.startHangsIfVisible(), e.startUncaughtIfWanted()) : (e.timers.discardAll(), e.buffer.clear(), e.session.destroy(), e.featureReach.clear(), e.errorReach.clear(), e.stopPeriodicFlush(), e.removeVisibilityListener(), e.teardownAutoScreenTracking(), e.hangs.stop(), e.uncaught.stop());
+      if (e.debug(`setEnabled — ${t}`), e.enabled = t, !t)
+        e.timers.discardAll(), e.buffer.clear(), e.session.destroy(), e.featureReach.clear(), e.errorReach.clear(), e.stopPeriodicFlush(), e.removeVisibilityListener(), e.teardownAutoScreenTracking(), e.hangs.stop(), e.uncaught.stop();
+      else if (!e.destroyed && e.configured) {
+        const r = e.startNewSession();
+        e.startPeriodicFlush(), e.addVisibilityListener(), e.autoScreenTracking && e.setupAutoScreenTracking(), e.startHangsIfVisible(), e.startUncaughtIfWanted(), r && e.callSessionStartHook();
+      }
     } catch {
     }
   }
@@ -1043,7 +1205,7 @@ const e = class e {
    * would not load.
    */
   static stripPII(t) {
-    let r = t.includes("@") ? t.replace(Ee, "[REDACTED]") : t;
+    let r = t.includes("@") ? t.replace(Ce, "[REDACTED]") : t;
     return r = r.replace(/\b[0-9]{3}-[0-9]{2}-[0-9]{4}\b/g, "[REDACTED]"), r = r.replace(/\b[0-9]{9}\b/g, "[REDACTED]"), r = r.replace(
       // eslint-disable-next-line no-control-regex -- \x0B: the one spelling all four engines read as a vertical tab
       /\+?[0-9][0-9\t\n\x0B\f\r \u00A0\u1680\u2000-\u200A\u2028\u2029\u202F\u205F\u3000\uFEFF\-.()]{8,}[0-9]/g,
@@ -1051,11 +1213,42 @@ const e = class e {
     ), r;
   }
   static normalizeName(t) {
-    const r = e.normalizeField(t, u);
-    return r || (e.warn(`event name rejected — ${F}`), e.onError(new Error(`Invalid event name — ${F}`)), null);
+    const r = e.normalizeField(t, d);
+    return r || (e.warn(`event name rejected — ${N}`), e.onError(new Error(`Invalid event name — ${N}`)), null);
   }
+  /** Start a session unless one is open. True when a new session started. */
   static startNewSession() {
-    e.session.start() && (e.addEvent({ type: "session", name: "start" }), e.debug("session started"));
+    return e.session.start() ? (e.addEvent({ type: "session", name: "start" }), e.debug("session started"), !0) : !1;
+  }
+  /** The config's `onSessionStart` when it is a function, else none. */
+  static sessionStartHookFrom(t) {
+    return typeof t.onSessionStart == "function" ? t.onSessionStart : null;
+  }
+  /**
+   * Call the app's `onSessionStart` for the session that just started. The
+   * session is already open, so whatever the hook sends counts in it: its
+   * depth, first uses and first occurrences. Never while recording is
+   * disabled. A session the hook starts itself (a reconfigure, or a
+   * `setEnabled` cycle inside it) does not call it again, so a hook can never
+   * recurse. Anything it throws is caught, reported through the warning
+   * channel and `onError`, and the session goes on.
+   */
+  static callSessionStartHook() {
+    const t = e.onSessionStart;
+    if (!(!t || e.inSessionStartHook || !e.isRecording())) {
+      e.inSessionStartHook = !0;
+      try {
+        t();
+      } catch {
+        e.warn("onSessionStart threw — caught; the session goes on");
+        try {
+          e.onError(new Error("onSessionStart threw — caught; the session goes on"));
+        } catch {
+        }
+      } finally {
+        e.inSessionStartHook = !1;
+      }
+    }
   }
   static endCurrentSession() {
     e.timers.discardAll();
@@ -1068,7 +1261,7 @@ const e = class e {
     }), e.debug(`session ended — duration=${t.duration}s depth=${t.depth}`));
   }
   static checkFlushThreshold() {
-    e.buffer.totalSize >= he && e.performFlush(!1).catch(() => {
+    e.buffer.totalSize >= Fe && e.performFlush(!1).catch(() => {
     });
   }
   /**
@@ -1079,27 +1272,27 @@ const e = class e {
    * flush, so the request can outlive the page.
    */
   static async performFlush(t, r = e.currentFlushTarget()) {
-    const { buffer: n, circuitBreaker: i } = r;
+    const { buffer: n, circuitBreaker: s } = r;
     if (n.isEmpty) return;
-    if (!i.canAttempt()) {
+    if (!s.canAttempt()) {
       e.debug("flush skipped — circuit breaker open");
       return;
     }
-    const a = n.drain(r.environment, r.context).flatMap((c) => e.splitToBodyLimit(c));
-    if (a.length !== 0)
-      for (const c of a) {
-        e.debug(`flush — ${c.events.length} events`);
+    const o = n.drain(r.environment, r.context).flatMap((u) => e.splitToBodyLimit(u));
+    if (o.length !== 0)
+      for (const u of o) {
+        e.debug(`flush — ${u.events.length} events`);
         try {
-          const o = await ue(
+          const a = await pe(
             r.endpoint,
             r.apiKey,
-            c,
-            le,
+            u,
+            $e,
             t
           );
-          o.status >= 500 ? (i.recordFailure(), e.warn(`flush failed — status=${o.status}`), e.onError(new Error(`Flush failed with status ${o.status}`))) : o.status >= 400 ? (e.warn(`flush rejected — status=${o.status}`), e.onError(new Error(`Flush rejected with status ${o.status}`))) : (i.recordSuccess(), e.debug(`flush success — status=${o.status}`));
-        } catch (o) {
-          i.recordFailure(), e.warn("flush failed — network error"), e.onError(o instanceof Error ? o : new Error("Flush failed"));
+          a.status >= 500 ? (s.recordFailure(), e.warn(`flush failed — status=${a.status}`), e.onError(new Error(`Flush failed with status ${a.status}`))) : a.status >= 400 ? (e.warn(`flush rejected — status=${a.status}`), e.onError(new Error(`Flush rejected with status ${a.status}`))) : (s.recordSuccess(), e.debug(`flush success — status=${a.status}`));
+        } catch (a) {
+          s.recordFailure(), e.warn("flush failed — network error"), e.onError(a instanceof Error ? a : new Error("Flush failed"));
         }
       }
   }
@@ -1111,7 +1304,7 @@ const e = class e {
    * batching boundaries move.
    */
   static splitToBodyLimit(t) {
-    if (e.payloadByteSize(t) <= we) return [t];
+    if (e.payloadByteSize(t) <= De) return [t];
     if (t.events.length <= 1)
       return e.warn("event dropped — serialized payload exceeds the request body size limit"), [];
     const r = Math.ceil(t.events.length / 2);
@@ -1136,8 +1329,13 @@ const e = class e {
   }
   static addVisibilityListener() {
     e.visibilityHandler === null && (typeof document > "u" || (e.visibilityHandler = () => {
-      document.visibilityState === "hidden" ? (e.hangs.stop(), e.endCurrentSession(), e.performFlush(!0).catch(() => {
-      })) : document.visibilityState === "visible" && (e.startNewSession(), e.startHangsIfVisible());
+      if (document.visibilityState === "hidden")
+        e.hangs.stop(), e.endCurrentSession(), e.performFlush(!0).catch(() => {
+        });
+      else if (document.visibilityState === "visible") {
+        const t = e.startNewSession();
+        e.startHangsIfVisible(), t && e.callSessionStartHook();
+      }
     }, document.addEventListener("visibilitychange", e.visibilityHandler)));
   }
   static removeVisibilityListener() {
@@ -1159,11 +1357,11 @@ const e = class e {
     try {
       if (!e.canRecord()) return;
       const t = typeof window < "u" ? window.location.pathname : "/", r = e.pathToScreenName(t);
-      if (!de.test(r)) return;
-      const n = typeof window < "u" ? (window.location.hash ?? "").replace(/^#/, "") : "", i = e.isPlainAnchor(n) ? n : void 0, a = i ? `${r}|${i}` : r, c = Date.now(), o = e.screenViewCooldowns.get(a);
-      if (o !== void 0 && c - o < fe)
+      if (!Ae.test(r)) return;
+      const n = typeof window < "u" ? (window.location.hash ?? "").replace(/^#/, "") : "", s = e.isPlainAnchor(n) ? n : void 0, o = s ? `${r}|${s}` : r, u = Date.now(), a = e.screenViewCooldowns.get(o);
+      if (a !== void 0 && u - a < He)
         return;
-      e.screenViewCooldowns.set(a, c), e.view(r, i);
+      e.screenViewCooldowns.set(o, u), e.view(r, s);
     } catch {
     }
   }
@@ -1189,14 +1387,15 @@ const e = class e {
     const r = t.replace(/^\//, "");
     if (!r) return "home";
     const n = r.split("/").filter(Boolean);
-    let a = e.stripDynamicSegments(n).join("_");
-    return a = a.replace(/_+/g, "_"), a = a.replace(/_$/, ""), a || "home";
+    let o = e.stripDynamicSegments(n).join("_");
+    return o = o.replace(/_+/g, "_"), o = o.replace(/_$/, ""), o || "home";
   }
 };
 e.apiKey = "", e.endpoint = "", e.environment = "production", e.onError = () => {
-}, e.flushIntervalSeconds = L, e.autoScreenTracking = !1, e.debugLogging = !1, e.suppressWarnings = !1, e.appVersion = void 0, e.buildNumber = void 0, e.measureLaunch = !1, e.launchThresholdSeconds = void 0, e.detectHangs = !1, e.captureUncaught = !1, e.enabled = !1, e.destroyed = !1, e.configured = !1, e.bufferFullWarned = !1, e.preConfigureWarned = !1, e.buffer = new g(), e.circuitBreaker = new y(), e.context = { platform: "web" }, e.session = new E(), e.featureReach = new w(), e.errorReach = new b(), e.timers = new k(), e.launch = new Q(), e.hangs = new te(), e.uncaught = new oe(), e.reservedPrefixWarned = !1, e.flushTimer = null, e.visibilityHandler = null, e.popstateHandler = null, e.hashchangeHandler = null, e.originalPushState = null, e.screenViewCooldowns = /* @__PURE__ */ new Map(), e.UUID_REGEX = /[0-9a-f]{8}[-_.]+[0-9a-f]{4}[-_.]+[0-9a-f]{4}[-_.]+[0-9a-f]{4}/, e.LONG_HEX_REGEX = /[0-9a-f]{24,}/, e.LONG_NUMERIC_REGEX = /^[0-9]{13,}$/, e.ALL_HEX_REGEX = /^[0-9a-f]{17,}$/, e.LONG_NUMERIC_RE = /^\d{6,}$/, e.LONG_HEX_RE = /^[0-9a-f]{12,}$/i, e.ANCHOR_RE = /^[a-z]{1,20}[0-9]{0,3}(?:[-_](?:[a-z]{1,20}[0-9]{0,3}|[0-9]{1,4}))*$/, e.ANCHOR_MAX_LENGTH = 64;
-let H = e;
+}, e.onSessionStart = null, e.inSessionStartHook = !1, e.flushIntervalSeconds = T, e.autoScreenTracking = !1, e.debugLogging = !1, e.suppressWarnings = !1, e.appVersion = void 0, e.buildNumber = void 0, e.measureLaunch = !1, e.launchThresholdSeconds = void 0, e.detectHangs = !1, e.captureUncaught = !1, e.enabled = !1, e.destroyed = !1, e.configured = !1, e.bufferFullWarned = !1, e.preConfigureWarned = !1, e.buffer = new m(), e.circuitBreaker = new E(), e.context = { platform: "web" }, e.session = new w(), e.featureReach = new S(), e.errorReach = new b(), e.timers = new J(), e.launch = new ne(), e.hangs = new oe(), e.uncaught = new fe(), e.reservedPrefixWarned = !1, e.flushTimer = null, e.visibilityHandler = null, e.popstateHandler = null, e.hashchangeHandler = null, e.originalPushState = null, e.screenViewCooldowns = /* @__PURE__ */ new Map(), e.UUID_REGEX = /[0-9a-f]{8}[-_.]+[0-9a-f]{4}[-_.]+[0-9a-f]{4}[-_.]+[0-9a-f]{4}/, e.LONG_HEX_REGEX = /[0-9a-f]{24,}/, e.LONG_NUMERIC_REGEX = /^[0-9]{13,}$/, e.ALL_HEX_REGEX = /^[0-9a-f]{17,}$/, e.LONG_NUMERIC_RE = /^\d{6,}$/, e.LONG_HEX_RE = /^[0-9a-f]{12,}$/i, e.ANCHOR_RE = /^[a-z]{1,20}[0-9]{0,3}(?:[-_](?:[a-z]{1,20}[0-9]{0,3}|[0-9]{1,4}))*$/, e.ANCHOR_MAX_LENGTH = 64;
+let O = e;
 export {
-  be as Severity,
-  H as Trackless
+  Me as Severity,
+  O as Trackless,
+  ze as TracklessDetail
 };

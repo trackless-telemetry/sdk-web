@@ -1,6 +1,8 @@
 import type { TracklessConfig } from "./types.js";
 import type { ErrorSeverity } from "./types.js";
 export type { TracklessConfig } from "./types.js";
+export { TracklessDetail } from "./detail.js";
+export type { TracklessOutcome, TracklessPermission, TracklessSource } from "./detail.js";
 export type { EventPayload, EventContext, TracklessEvent, IngestResponse, Environment, ErrorSeverity, } from "./types.js";
 /**
  * Trackless — privacy-first analytics SDK for the web.
@@ -9,13 +11,12 @@ export type { EventPayload, EventContext, TracklessEvent, IngestResponse, Enviro
  *
  * Usage:
  * ```typescript
- * Trackless.configure({
- *   apiKey: 'tl_xxxxxxxxxxxxxxxx',
- * });
+ * const apiKey = import.meta.env.VITE_TRACKLESS_API_KEY ?? '';
+ * Trackless.configure({ apiKey, enabled: Boolean(apiKey) });
  *
  * Trackless.view('home');
  * Trackless.feature('export', 'csv');
- * Trackless.error('api_timeout', 'TIMEOUT_500');
+ * Trackless.error('feed_load_failed', 'timeout');
  * Trackless.info('tier', 'paid');
  * ```
  */
@@ -44,6 +45,13 @@ export declare class Trackless {
     private static endpoint;
     private static environment;
     private static onError;
+    /**
+     * The app's session-start hook. The SDK holds the function only: it keeps
+     * no value the hook reads and nothing about the device or the person.
+     */
+    private static onSessionStart;
+    /** True while the hook runs, so a session it starts itself does not call it again. */
+    private static inSessionStartHook;
     private static flushIntervalSeconds;
     private static autoScreenTracking;
     private static debugLogging;
@@ -99,15 +107,23 @@ export declare class Trackless {
      * Safe to call again at runtime, for example to switch API key when the user
      * changes organization. A repeat call whose settings all match the running
      * configuration keeps the current session and buffer and only replaces
-     * `onError`. A call that changes any setting ends the current session, sends
-     * its buffered events under the previous key, endpoint and environment, and
-     * then starts fresh exactly as a first call does.
+     * `onError` and `onSessionStart` (without calling the new hook). A call that
+     * changes any setting ends the current session, sends its buffered events
+     * under the previous key, endpoint and environment, and then starts fresh
+     * exactly as a first call does, `onSessionStart` included.
      */
     static configure(config: TracklessConfig): void;
-    /** Record a view event. */
-    static view(name: string, detail?: string): void;
-    /** Record a feature usage event. */
-    static feature(name: string, detail?: string): void;
+    /**
+     * Record a view event. `detail` may be `null` (a `TracklessDetail` helper's
+     * answer to input it cannot write): the view is then sent with no detail.
+     */
+    static view(name: string, detail?: string | null): void;
+    /**
+     * Record a feature usage event. `detail` may be `null` (a `TracklessDetail`
+     * helper's answer to input it cannot write): the feature is then sent with
+     * no detail.
+     */
+    static feature(name: string, detail?: string | null): void;
     /** Record a funnel step. Every call is counted, including a step index already sent this session. */
     static funnel(funnelName: string, stepIndex: number, stepName: string): void;
     /**
@@ -175,8 +191,12 @@ export declare class Trackless {
      * `debug` is sent as `info`; every other value is sent as `error`.
      */
     static error(name: string, severity: ErrorSeverity, code?: string): void;
-    /** Record an error event — something went wrong. */
-    static error(name: string, code?: string): void;
+    /**
+     * Record an error event — something went wrong. `code` may be `null` (a
+     * `TracklessDetail` helper's answer to input it cannot write): the error is
+     * then sent with no code.
+     */
+    static error(name: string, code?: string | null): void;
     /**
      * Record an info event — something worth counting that the user did not do
      * and that did not go wrong.
@@ -185,9 +205,10 @@ export declare class Trackless {
      * per session and never triggers an alert. Report configuration many sessions
      * share (a tier, a unit preference, a fallback path that fired), never
      * anything about the person. Do not share a name between `error()` and
-     * `info()`.
+     * `info()`. `detail` may be `null` (a `TracklessDetail` helper's answer to
+     * input it cannot write): the event is then sent with no detail.
      */
-    static info(name: string, detail?: string): void;
+    static info(name: string, detail?: string | null): void;
     /**
      * Shared path behind `error()`, `info()` and `captureUncaught`: same
      * normalization, PII guard, session-reach marker and rollup key. `severity` is
@@ -320,7 +341,20 @@ export declare class Trackless {
     private static readonly ANCHOR_RE;
     private static readonly ANCHOR_MAX_LENGTH;
     private static normalizeName;
+    /** Start a session unless one is open. True when a new session started. */
     private static startNewSession;
+    /** The config's `onSessionStart` when it is a function, else none. */
+    private static sessionStartHookFrom;
+    /**
+     * Call the app's `onSessionStart` for the session that just started. The
+     * session is already open, so whatever the hook sends counts in it: its
+     * depth, first uses and first occurrences. Never while recording is
+     * disabled. A session the hook starts itself (a reconfigure, or a
+     * `setEnabled` cycle inside it) does not call it again, so a hook can never
+     * recurse. Anything it throws is caught, reported through the warning
+     * channel and `onError`, and the session goes on.
+     */
+    private static callSessionStartHook;
     private static endCurrentSession;
     private static checkFlushThreshold;
     /**

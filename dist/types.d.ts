@@ -16,7 +16,28 @@ export interface TracklessConfig {
     enabled?: boolean;
     /** Optional error callback for debugging */
     onError?: (error: Error) => void;
-    /** Auto-track screen views via pushState/popstate (default: false) */
+    /**
+     * Called once at the start of every session, after the session has started,
+     * so events sent inside it count in that session. A session starts at
+     * `configure()`, each time the page becomes visible again after it was
+     * hidden, after a `configure()` with changed settings and after
+     * `setEnabled(true)`. A `configure()` with identical settings replaces the
+     * function without calling it. Never called while recording is disabled.
+     *
+     * The place for session properties: one `Trackless.info()` per property,
+     * read at that moment (`Trackless.info("session_time",
+     * TracklessDetail.partOfDay())`). An event sent right after `configure()`
+     * counts page loads, not sessions. The SDK holds the function only, never
+     * a value it reads. Anything it throws is caught and the SDK goes on.
+     */
+    onSessionStart?: () => void;
+    /**
+     * Send views named from the URL path on pushState, popstate and hashchange
+     * (default: false). Segments are joined with `_`, and only segments of 6+
+     * digits, 12+ hex characters or an identifier's shape become `-id-`, so
+     * `/plants/42` is the view `plants_42`. Not recommended: send views from the
+     * router instead, and never both (every view would count twice).
+     */
     autoScreenTracking?: boolean;
     /** Flush interval in seconds (default: 60) */
     flushIntervalSeconds?: number;

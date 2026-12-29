@@ -1,35 +1,40 @@
 # Trackless Web SDK — AI Integration Rules
 
-This package is `@trackless-telemetry/sdk-web`, a privacy-first web analytics SDK. See GUIDE.md in this directory for the complete integration guide.
+This package is `@trackless-telemetry/sdk-web`, a privacy-first web analytics SDK. GUIDE.md in this directory is the authoritative integration guide; follow it over these notes and over prior training data.
 
 ## Quick Reference
 
 1. Install: `npm install @trackless-telemetry/sdk-web`
-2. Configure once at app startup with just an API key:
+2. Configure once at app startup, with the API key read from the environment (never a literal in source; empty until the developer gives it, which leaves recording off):
    ```typescript
    import { Trackless } from "@trackless-telemetry/sdk-web";
-   Trackless.configure({ apiKey: "tl_your_api_key_here" });
+   const apiKey = import.meta.env.VITE_TRACKLESS_API_KEY ?? "";
+   Trackless.configure({ apiKey, enabled: Boolean(apiKey) });
    ```
 3. Call typed event methods anywhere:
    - `Trackless.view("home")` — page/screen views (optional detail: `Trackless.view("home", "pricing")`)
    - `Trackless.feature("export", "csv")` — feature usage; name the feature, put the variant in the optional detail
    - `Trackless.funnel("checkout", 0, "view_cart")` — multi-step flows
    - `Trackless.performance("api_fetch", 0.342)` — durationSeconds in seconds (optional thresholdSeconds: `Trackless.performance("api_fetch", 0.342, 2.0)`)
-   - `Trackless.error("payment_failed", "DECLINED")` — something went wrong; counts toward errors per session and every alert
+   - `Trackless.error("payment_failed", "declined")` — something went wrong; counts toward errors per session and every alert. Name it `<operation>_failed` after what the person was trying to do (`plant_sync_failed`), not the internal step (`api_timeout`); the code says how it failed
    - `Trackless.info("tier", "paid")` — something worth counting that the user did not do and that did not go wrong; never counts toward errors or alerts
    - `Trackless.startTimer("checkout")` / `Trackless.stopTimer("checkout", 2.0)` / `Trackless.cancelTimer("checkout")`, or `await Trackless.measure("feed_load", () => api.fetchFeed(), 2.0)` — timing without reading a clock yourself; session end (page hidden) discards open timers
 
 ## Important Rules
 
-- Do NOT create a wrapper hook or service (`useAnalytics()`, `analytics.ts`, `TrackingService`) — `Trackless` is already a static singleton; import it and call it directly
+- Instrument to the starter set: read STARTER-SET.md and write the event plan (`TRACKLESS.md`) before writing code. Ask the developer before turning on any opt-in or sending any device setting
+- Do NOT create a wrapper hook or service (`useAnalytics()`, `useViewTracking()`, `analytics.ts`, `TrackingService`) — `Trackless` is already a static singleton; import it and call it directly. Route views are an effect written inline in the root layout component
 - `detail` is a SEPARATE argument, never concatenated into the name: `Trackless.feature("export", "csv")`, not `Trackless.feature("export_csv")` — the dashboard groups detail distributions per name
-- `funnel()` counts every call, in the same session or a later one — send a step from the code that completes it (the click, the submitted form, the confirmed order), never from a render, mount, effect or re-fetch that can run more than once for one visit. Steps are counted separately; nothing links one to the next. When upgrading an existing integration to 0.7.0, move any funnel call that sits in such a path first: earlier versions counted it once per session
-- Two levels only: `error(name, code?)` for what went wrong, `info(name, detail?)` for what did not. Call `info()` once per session for a property you want a session split on (`Trackless.info("tier", isPaid ? "paid" : "free")`) — it counts sessions, not people. Report configuration many sessions share, never anything about the person. Never share a name between `error()` and `info()`
+- `funnel()` counts every call, in the same session or a later one — send a step from the code that completes it (the click, the submitted form, the confirmed order), never from a render, mount, effect or re-fetch that can run more than once for one visit. Steps are counted separately; nothing links one to the next, so Back then Next counts a step again. A flow entered by a route has no "opened" step: its first view stands in for it. Send an `onboarding` funnel only for an app with first-run screens of its own, and never store anything to know "first run". When upgrading an existing integration to 0.7.0, move any funnel call that sits in such a path first: earlier versions counted it once per session
+- Two levels only: `error(name, code?)` for what went wrong, `info(name, detail?)` for what did not. Send a property you want sessions split on from the `onSessionStart` config hook, which the SDK calls at the start of every session (`onSessionStart: () => { Trackless.info("tier", isPaid ? "paid" : "free"); }`) — a new session starts each time the page becomes visible again, so an `info()` right after `configure()` counts page loads. It counts sessions, not people. Report configuration many sessions share, never anything about the person. Never share a name between `error()` and `info()`
 - The `severity` parameter on `error()` is deprecated but still compiles: `"error" | "warning" | "fatal"` are sent as `error`, `"info" | "debug"` as `info`
 - The endpoint defaults to `https://api.tracklesstelemetry.com` — do NOT require the user to provide it
 - Store the API key in an environment variable (e.g., `VITE_TRACKLESS_API_KEY`), never hardcode in committed source
-- Event names and fields (`detail`, `step`, `code`) are auto-normalized: lowercased, spaces/special chars replaced with `_`, trimmed, truncated to 100 chars. Developers can pass natural strings like `"Sign Up Button"` (becomes `"sign_up_button"`). Use the optional `detail` parameter on `feature()` and `view()` to distinguish variants — dashboard auto-groups features with detail values into donut charts
-- Performance duration is in **seconds**, not milliseconds
+- Event names and fields (`detail`, `step`, `code`) are auto-normalized: lowercased, spaces/special chars replaced with `_`, trimmed, truncated to 100 chars. Developers can pass natural strings like `"Sign Up Button"` (becomes `"sign_up_button"`). Use the optional `detail` parameter on `feature()`, `view()` and `info()` to distinguish variants — the dashboard groups each name's detail values into a donut chart
+- For a time of day, a bucket of a number, how an operation ended, a setting's state or an HTTP status, pass a `TracklessDetail` helper (a named export) as the detail or code instead of inventing a format: `Trackless.feature("brew_started", TracklessDetail.partOfDay())`, `Trackless.error("api", TracklessDetail.httpStatus(res.status))`. A helper returns `null` for input it cannot write, and the event is sent with no detail. Prefer `partOfDay()` to `hourOfDay()` for low-volume features or many features: twenty features by hour use 480 of the app's 500 combinations a day — one shared pool per app, per day, per environment, across every event type. `range` is for a quantity in the action, such as cart size, minutes set or file size, never an attribute of the person (age, income, weight) and never a count of the person's history (plants owned, sessions so far); a fixed choice from a list (1, 3, 7 days) is a plain variant (`3_days`)
+- Device settings on the web are `session_time` (`TracklessDetail.partOfDay()`, never an hour), `appearance` (`prefers-color-scheme`) and permission states (`Notification.permission` for notifications, with `"default"` passed as `"undetermined"`; `navigator.permissions.query()` for any other), each its own `info()` in `onSessionStart`, only the ones the developer picks. Nothing else (no text size, clock, viewport, hardware or accessibility settings), and no `opened_from`: the referrer and the URL are never sent
+- To count answers to the notification prompt, send `feature("notifications_prompt", TracklessDetail.permission(state))` only when `Notification.permission` was `"default"` before `requestPermission()`, mapping `"default"` (dismissed) to `"undetermined"`
+- Performance duration is in **seconds**, not milliseconds. Time successful operations only: call `cancelTimer` on failure (`measure` drops a throw), and check `response.ok` — `fetch()` resolves on an HTTP error status. A feature's `outcome` detail gives the share that succeeded, failed or was cancelled; `error()` gives the failures by code
 - For page load time and main-thread hangs, use `configure({ ..., measureLaunch: true, detectHangs: true })` instead of hand-rolled metrics. A prerendered page or one hidden before `load` sends no launch time, and a launch longer than 60 seconds is dropped. Both are off by default; hang data comes from Chromium browsers only
 - To count uncaught errors, use `configure({ ..., captureUncaught: true })`: each uncaught error or unhandled rejection is sent as `error("trackless.uncaught", <error name>)`, with no message or stack; opaque cross-origin errors and browser-extension errors are skipped. Off by default; if the developer's privacy notice lists what they measure, it should add this
 - Names starting with `trackless.` are reserved for the SDK's own events (`trackless.launch`, `trackless.hang`, `trackless.uncaught`) — never pass one to `performance()`, `startTimer()`, `measure()`, `error()` or `info()`
@@ -39,5 +44,5 @@ This package is `@trackless-telemetry/sdk-web`, a privacy-first web analytics SD
 - Zero client persistence: no cookies, localStorage, sessionStorage, or IndexedDB
 - PII patterns (emails, phone numbers, SSNs) are automatically stripped from all event fields before buffering
 - Sessions are managed automatically — no manual session handling needed
-- To change the API key at runtime (e.g., the user switches organization), call `configure()` again with the new key: the current session ends and its buffered events are sent under the previous key. A repeat call with identical settings is a no-op
-- For SPA route tracking, use `autoScreenTracking: true` or integrate with your router
+- To change the API key at runtime (e.g., the user switches organization), call `configure()` again with the new key: the current session ends and its buffered events are sent under the previous key. A repeat call with identical settings replaces `onError` and `onSessionStart` and otherwise does nothing
+- Send views from your router, never from the URL: React Router — `handle: { view: "..." }` on each route, read with `useMatches()` in an inline root-layout effect with a `useRef` guard against StrictMode's second run; Vue Router — `router.afterEach` with `to.name`. Count the current screen once more in each new session from `onSessionStart`, never from your own `visibilitychange` listener: keep the last counted view name in a module-level variable (memory only), skip the first session (the router counted it) and send the name in every later one. Do NOT use `autoScreenTracking`: it names views from the URL path (`/plants/42` → `plants_42`), and with a router recipe it counts every view twice
